@@ -1,0 +1,130 @@
+import assert from 'node:assert/strict'
+import {createRequire} from 'node:module'
+import {mkdir,mkdtemp,readFile,rm} from 'node:fs/promises'
+import {execFileSync} from 'node:child_process'
+import {pathToFileURL} from 'node:url'
+import {validate,parse} from '../web/core.mjs'
+
+const engine=process.env.BROWSER || 'chromium'
+const browser=await createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE || 'playwright')[engine].launch()
+await mkdir('.scratch',{recursive:true})
+const root=await mkdtemp('.scratch/file-')
+try {
+  const dir=root+'/offline'
+  execFileSync(process.execPath,['scripts/portable.mjs',dir])
+  // Playwright's WebKit offline setting also blocks file: navigation.
+  const context=await browser.newContext({offline:engine!=='webkit',acceptDownloads:true})
+  await context.route(/^https?:/,route=>route.abort())
+  const page=await context.newPage()
+  const errors=[],network=[]
+  page.on('pageerror',e=>errors.push(e.message))
+  page.on('console',m=>{if(m.type()==='error') errors.push(m.text())})
+  context.on('request',r=>{if(/^https?:/.test(r.url())) network.push(r.url())})
+  page.setDefaultTimeout(5000)
+  const go=async name=>{
+    await page.goto(pathToFileURL(dir+'/'+name+'.html').href)
+    assert.deepEqual(errors,[])
+  }
+  await go('Shadow Edit')
+  await page.waitForSelector('#trial[aria-pressed=true]')
+  assert.equal(await page.locator('#mode option[value=local]').count(),0)
+  const guarded=()=>page.evaluate(()=>!window.dispatchEvent(new Event('beforeunload',{cancelable:true})))
+  assert.equal(await guarded(),false)
+  await page.check('[value=repair]')
+  await page.fill('#repair','Eleven sites finished.')
+  assert.equal(await guarded(),true)
+  await page.click('#gallery')
+  await page.waitForSelector('#gallery[aria-pressed=true]')
+  assert.equal(await guarded(),true)
+  await page.click('#toggle')
+  assert.match(await page.textContent('#bEdit .sr'),/Removed/)
+  await page.click('#editInputs')
+  await page.click('#example')
+  await page.waitForSelector('#trial[aria-pressed=true]')
+  assert.equal(await page.inputValue('#repair'),'Eleven sites finished.')
+  await page.click('#new')
+  await page.fill('#draft','The class starts at noon.')
+  page.once('dialog',d=>d.dismiss())
+  await page.click('#reset')
+  assert.equal(await page.inputValue('#draft'),'The class starts at noon.')
+  await page.fill('#comment','Tuesday only.')
+  await page.fill('#phrase','Tuesday only.')
+  await page.fill('[name=locator]','Course guide')
+  await page.fill('[name=excerpt]','Tuesday 12:00')
+  await page.selectOption('#evidence','available')
+  await page.click('#preview')
+  await page.fill('#a','Noon.')
+  await page.check('#aRefs input')
+  await page.fill('#b','Tuesdays only.')
+  page.once('dialog',dialog=>dialog.dismiss())
+  await page.click('#direct')
+  assert.equal(await page.inputValue('#a'),'Noon.')
+  assert.ok(await page.isChecked('#aRefs input'))
+  page.once('dialog',dialog=>dialog.accept())
+  await page.click('#direct')
+  await page.check('[value=repair]')
+  await page.fill('#repair','Class begins at noon on Tuesdays.')
+  await page.check('#consulted input')
+  await page.fill('#reason','The timetable specifies Tuesday.')
+  await page.click('#save')
+  const event=page.waitForEvent('download')
+  await page.click('#download')
+  const file=root+'/output.json'
+  await (await event).saveAs(file)
+  await page.click('#confirmSaved')
+  const record=await validate(parse(await readFile(file,'utf8')))
+  assert.equal(record.inputs.selection,null)
+  assert.equal(record.inputs.comment,'Tuesday only.')
+  await go('Shadow Edit')
+  await page.setInputFiles('#file',file)
+  await page.waitForSelector('#saved')
+  assert.equal(await page.textContent('#final'),record.decision.text)
+  await go('Study')
+  await page.click('#practice')
+  await page.click('#begin')
+  const large='x'.repeat(640)+' unless cancelled'
+  await page.fill('#sentence',large)
+  await page.check('#refs input')
+  await page.click('#save')
+  await page.waitForSelector('#problem')
+  assert.equal(await page.inputValue('#sentence'),large)
+  page.once('dialog',d=>d.accept())
+  await page.click('#hold')
+  for(let i=0;i<2;i++) {
+    await page.click('#begin')
+    await page.click('#hold')
+  }
+  await page.waitForSelector('#done')
+  assert.equal(await page.locator('#feedback details').count(),3)
+  await page.evaluate(()=>{ URL.createObjectURL=()=>{throw Error()} })
+  await page.click('#download')
+  await page.waitForSelector('#manualSave[open]')
+  assert.ok(JSON.parse(await page.inputValue('#json')))
+  await go('Study')
+  const sheet={type:'shadow-grading/1',token:'c'.repeat(64),items:[{
+    id:'b'.repeat(64),original:'Noon.',sources:[],evidence:'missing',retained:'',
+    required:['Time'],unknowns:['Hour'],allowed:['Hold'],text:null,refs:[]
+  }]}
+  await page.setInputFiles('#file',{name:'grade.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(sheet))})
+  await page.click('#begin')
+  await page.waitForSelector('[name=lost]')
+  assert.equal(await page.locator('[name=falseStop]').count(),0)
+  await page.check('[name=lost][value=No]')
+  await page.click('#grade')
+  await page.waitForSelector('#done')
+  assert.equal(JSON.parse(await page.inputValue('#json')).scores[0].falseStop,false)
+  await go('Study')
+  sheet.items=[]
+  await page.setInputFiles('#file',{name:'empty.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(sheet))})
+  await page.waitForSelector('#begin')
+  assert.match(await page.innerText('#brief'),/No decisions/)
+  await page.click('#begin')
+  await page.waitForSelector('#done')
+  assert.deepEqual(JSON.parse(await page.inputValue('#json')).scores,[])
+  assert.deepEqual(network,[])
+  assert.deepEqual(errors,[])
+  process.stdout.write(JSON.stringify({engine,portable:true,network,errors,roundTrip:record.digest})+'\n')
+} finally {
+  await browser.close()
+  await rm(root,{recursive:true})
+}

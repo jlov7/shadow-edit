@@ -1,0 +1,45 @@
+name: Offline replay
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    name: Shadow Edit offline (Node ${{ matrix.node }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ['24.21.0', '26.15.0']
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Confirm the event revision
+        run: |
+          actual="$(git rev-parse HEAD)"
+          echo "Testing $actual"
+          test "$actual" = "$GITHUB_SHA"
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: ${{ matrix.node }}
+      - run: node scripts/check-release.mjs --tracked
+      - name: Verify the source archive
+        shell: bash
+        run: |
+          dest="$(mktemp -d)"
+          git archive 'HEAD^{tree}' | tar -x -C "$dest"
+          cd "$dest"
+          node scripts/check-release.mjs
+          node scripts/verify.mjs
+  result:
+    name: Shadow Edit verification
+    needs: verify
+    if: ${{ always() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: Require both Node versions
+        env:
+          RESULT: ${{ needs.verify.result }}
+        run: test "$RESULT" = success

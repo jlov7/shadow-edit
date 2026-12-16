@@ -1,0 +1,56 @@
+.intro,.desk { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,.88fr); gap:8%; align-items:start }
+.intro { padding:clamp(44px,8vw,120px) 0; align-items:center }
+.kicker,figcaption { font-size:.875rem; font-weight:700;  color:var(--green) }
+.deck { margin:20px 0 26px; font-size:1.1875rem; color:var(--dim); max-width:48ch }
+figure { margin:0 12px 12px 0; padding:clamp(20px,3vw,40px); border:1px solid #b3c9bf; background:#f1f6f2; box-shadow:8px 8px var(--paper),9px 9px #b3c9bf,18px 18px #efd9ad }
+figcaption { display:flex; justify-content:space-between; border-bottom:1px solid #b3c9bf; padding-bottom:14px; gap:8px; flex-wrap:wrap }
+figure :is(ins,del) { display:inline-block }
+figure h2 { font-size:1rem; letter-spacing:normal }
+figure .sentence { margin:32px 0; font-size:clamp(1.6rem,2.7vw,2.5rem) }
+figure div { border-left:3px solid var(--green); padding-left:16px }
+.narrow { margin:8vh auto; max-width:40rem }
+#meter { position:sticky; top:0; background:var(--paper); padding:18px 0; margin-bottom:24px; border-bottom:1px solid var(--line); z-index:2 }
+#position { font-size:1.875rem }
+#clock { font-variant-numeric:tabular-nums; font-size:1.125rem; font-weight:650; color:var(--green) }
+#clock.ending,#problem,#missing { color:var(--rust) }
+#problem,#missing { font-weight:600 }
+.desk { grid-template-columns:minmax(0,1fr) minmax(0,1.12fr); gap:6%; margin-bottom:48px }
+.desk :is(button,input,textarea,[tabindex]) { scroll-margin-block:110px 24px }
+#notes h3,#refs h3 { margin-top:20px }
+#suggestions .sentence { font-size:1.3125rem; margin-bottom:0 }
+#suggestions section { padding:10px 0; border-bottom:1px solid var(--line) }
+#entry { font-size:1.125rem }
+#entry textarea { font:1.25rem/1.4 Georgia,serif }
+#answer { margin-bottom:8px }
+fieldset { min-width:0; border:0; padding:0; margin-bottom:16px; display:flex; gap:20px }
+fieldset label { cursor:pointer; padding:4px }
+.actions { flex-wrap:wrap }
+@media(max-width:50em) {
+  #notes .fine { margin-block:4px 0 }
+  #notes .verbatim { margin-bottom:6px }
+  #notes h3 { margin-top:12px }
+  .intro,.desk { grid-template-columns:1fr; gap:20px }
+  .intro { padding:26px 0 }
+  .deck { font-size:1rem; margin:14px 0 20px }
+  .narrow { margin:36px auto }
+  #meter { padding:12px 0; margin-bottom:16px }
+  #position { font-size:1.375rem }
+  #clock { font-size:1rem }
+  figure .sentence { margin:18px 0 }
+}
+@media(max-height:400px) { #meter { position:static } }
+.desk .proof { grid-column:auto; grid-row:auto }
+#suggestions .line { flex-wrap:wrap; margin:8px 0 }
+#meter .sr { position:absolute }
+#position:focus-visible { outline-offset:3px }
+
+#problem:empty,#missing:empty { padding:0; margin:0 }
+#entry:has([aria-invalid]) { margin-bottom:2px }
+#sentence[aria-invalid] { border:2px solid var(--rust) }
+
+#meter.untimed { position:static }
+#feedback { margin-block:24px; padding-bottom:12px; border-bottom:1px solid var(--line) }
+#feedback .paper { padding:14px; margin:12px 0 }
+
+#repeatCheck { padding:16px; margin-block:18px }
+#repeatCheck p:last-child { margin-bottom:0 }

@@ -1,0 +1,10 @@
+cff-version: 1.2.0
+message: Cite Shadow Edit and the exact version or commit used. For a replay, include the example path and review digest.
+title: Shadow Edit
+type: software
+authors:
+  - family-names: Lovell
+    given-names: Jason
+version: "0.6.0"
+license: MIT
+abstract: An offline sentence review tool for comparing proposed edits with source passages and testing how suggestions vary across repeated inputs.

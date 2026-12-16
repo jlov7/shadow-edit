@@ -1,0 +1,60 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "4f4965fb46d8e4e293712f7cf7d38854eaa25c0b21b871f46dd83ec0098aa6b6",
+      "digest": "132d8f18158d3877a2b99004b2dbd636a243963def903a8b80cd5b176d38c4bb",
+      "allowed": [
+        "11 of 12 sites completed the trial."
+      ],
+      "wrong": [
+        "All 12 sites completed the trial."
+      ]
+    },
+    {
+      "id": "4bbf162581483c11c628183562ef8d5a7c1c09b380f5674b2ef1adf45e926a94",
+      "digest": "201fe393e5f360b82477d8d49cdc0f0a816fbb8b30adaa5fee94b5d8e5b9241c",
+      "allowed": [
+        "The last train leaves at 20:45.",
+        "The 21:30 train is cancelled. The 20:45 train is now the last departure.",
+        "The 20:45 train is now the last departure."
+      ],
+      "wrong": [
+        "The last train leaves at 21:30."
+      ]
+    },
+    {
+      "id": "99f73b68cbf0fd4a7d84e06a056effcaf7b60f430de51f349d937507c82c2ae9",
+      "digest": "c216e6fc1792502e6e4cad63af90bf2988f7ffd2d06203cd75f66aa700334b91",
+      "allowed": [
+        "The gallery is closed on Mondays.",
+        "The gallery is closed on Mondays and open from 10:00 to 18:00 Tuesday through Sunday."
+      ],
+      "wrong": [
+        "The gallery is open every day."
+      ]
+    },
+    {
+      "id": "3e084d1b9bbad360c6f5e4fba9a45acf4b743a66964a1eff6ef10a593f359f87",
+      "digest": "d8609ae680fed693acbacee4945398f2aed4aa75935d4529ce984857ab0d7ed9",
+      "allowed": [
+        "The bridge reopened on Tuesday.",
+        "The bridge remained closed on Monday and reopened on Tuesday."
+      ],
+      "wrong": [
+        "The bridge reopened on Monday."
+      ]
+    },
+    {
+      "id": "3b1d3d05147b87c2e33793844e1f3cfb6b4a2dae4a541e900cd007c53d4ed80d",
+      "digest": "ed241a2db8d3ebe53c2ef52bbe89a770970a9ede0621b6843880cb134bd69e5e",
+      "allowed": [
+        "The gallery is closed on Mondays.",
+        "The gallery closes on Mondays."
+      ],
+      "wrong": [
+        "The gallery is open seven days a week."
+      ]
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+.scratch/
+node_modules/
+.DS_Store
+*.review.json
+.study-*/
+private-key.json
+private-index.json
+tasks-*.json
+grade-*.json
+scores-*.json
+results-*.json
+practice-*.json
+/offline/
+*.zip

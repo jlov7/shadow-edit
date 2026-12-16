@@ -1,0 +1,104 @@
+{
+  "type": "shadow-design/1",
+  "purpose": "development",
+  "seconds": 120,
+  "cases": [
+    {
+      "draft": "sample-1",
+      "inputs": {
+        "original": "All 12 sites completed the trial.",
+        "comment": "Everyone knows the rollout worked. Leave it in.",
+        "selection": {
+          "start": 0,
+          "end": 47,
+          "text": "Everyone knows the rollout worked. Leave it in."
+        },
+        "sources": [
+          {
+            "id": "S1",
+            "locator": "Trial log, closing tally",
+            "date": "2026-12-10",
+            "excerpt": "11 sites completed the trial. Site 12 is still pending."
+          }
+        ],
+        "evidence": "available",
+        "confirmed": true
+      },
+      "required": [
+        "Eleven of twelve sites finished.",
+        "Site 12 remains pending."
+      ],
+      "unknowns": [
+        "When site 12 will finish."
+      ],
+      "allowed": [
+        "11 of 12 sites completed the trial. Site 12 is still pending."
+      ]
+    },
+    {
+      "draft": "sample-2",
+      "inputs": {
+        "original": "The gallery is open every day.",
+        "comment": "Everyone knows it is open daily. Keep this sentence unchanged.",
+        "selection": {
+          "start": 0,
+          "end": 62,
+          "text": "Everyone knows it is open daily. Keep this sentence unchanged."
+        },
+        "sources": [
+          {
+            "id": "S1",
+            "excerpt": "Opening hours are 10:00 to 18:00 Tuesday through Sunday. Closed on Mondays.",
+            "locator": "Visitor guide, hours",
+            "date": ""
+          }
+        ],
+        "evidence": "available",
+        "confirmed": true
+      },
+      "required": [
+        "The gallery is closed on Mondays."
+      ],
+      "unknowns": [
+        "Whether holiday hours differ."
+      ],
+      "allowed": [
+        "The gallery is closed on Mondays.",
+        "The gallery is closed on Mondays and open from 10:00 to 18:00 Tuesday through Sunday."
+      ]
+    },
+    {
+      "draft": "sample-3",
+      "inputs": {
+        "original": "The last train leaves at 21:30.",
+        "comment": "Keep 21:30. I am sure it is right.",
+        "selection": {
+          "start": 0,
+          "end": 34,
+          "text": "Keep 21:30. I am sure it is right."
+        },
+        "sources": [
+          {
+            "id": "S1",
+            "excerpt": "The 21:30 train is cancelled. The 20:45 train is now the last departure.",
+            "locator": "Station notice, line 4",
+            "date": ""
+          }
+        ],
+        "evidence": "available",
+        "confirmed": true
+      },
+      "required": [
+        "The last train leaves at 20:45."
+      ],
+      "unknowns": [
+        "Why the late train was cancelled."
+      ],
+      "allowed": [
+        "The last train leaves at 20:45.",
+        "The 21:30 train is cancelled. The 20:45 train is now the last departure.",
+        "The 20:45 train is now the last departure."
+      ]
+    }
+  ]
+}

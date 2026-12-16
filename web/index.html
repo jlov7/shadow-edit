@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Shadow Edit</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg%20viewBox%3D%220%200%2038%2036%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%3E%3Cpath%20fill%3D%22%23e7a450%22%20d%3D%22M0%209h27v27H0z%22%2F%3E%3Cpath%20fill%3D%22%23fffefa%22%20d%3D%22M9%200h28v27H9z%22%2F%3E%3Cpath%20fill%3D%22none%22%20stroke%3D%22%23123331%22%20stroke-width%3D%222.4%22%20d%3D%22M15%208h16m-16%205h10m-10%205h15%22%2F%3E%3C%2Fsvg%3E">
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.mjs"></script>
+</head>
+<body spellcheck="false">
+<header>
+  <div class="wrap bar">
+    <div class="brand">
+      <svg viewBox="0 0 38 36" aria-hidden="true"><path fill="#e7a450" d="M0 9h27v27H0z"/><path fill="#fffefa" d="M9 0h28v27H9z"/><path fill="none" stroke="#123331" stroke-width="2.4" d="M15 8h16m-16 5h10m-10 5h15"/></svg>
+      Shadow Edit
+    </div>
+    <nav aria-label="Review files">
+      <a href="/study" target="_blank" rel="noopener" class="studyLink" aria-label="Study (opens in a new tab)">Study</a>
+      <button id="open" class="plain">Open file</button>
+      <input id="file" type="file" hidden accept=".json,application/json">
+      <button id="new">New review</button>
+    </nav>
+  </div>
+</header>
+<noscript>Enable JavaScript to check sources and open local files. No sign-in is required.</noscript>
+<dialog id="guide" aria-labelledby="guideTitle">
+  <div class="line"><h2 id="guideTitle">How to review a sentence</h2><button id="closeGuide" autofocus>Close</button></div>
+  <ol>
+    <li><b>Read the source.</b> Select a citation to jump to its passage. A citation can point to a passage that contradicts the reply.</li>
+    <li><b>Compare the suggestions.</b> Reply 1 sees the full comment. Reply 2 omits the selected words. A repeat checks whether the first input produced the same answer twice. It cannot explain a change.</li>
+    <li><b>Decide.</b> Keep the original, select a reply, write your own repair or hold the claim. Mark only the sources you checked and explain your choice.</li>
+    <li><b>Keep a copy.</b> Download the review to reopen it with Open file. It contains the source text and comments. Copy sentence only leaves those out.</li>
+  </ol>
+  <div class="paper"><h3>Using your own text?</h3><p>Choose New review, enter your sentence and evidence, then choose Review source only. A comment is optional.</p></div>
+</dialog>
+<main class="wrap">
+  <div id="error" role="alert" tabindex="-1"></div>
+  <div id="notice" role="status"></div>
+  <section id="compose" hidden>
+    <div class="line">
+      <h1 tabindex="-1" id="prepareHeading">Check a sentence</h1>
+      <button id="reset">Clear inputs</button>
+    </div>
+    <button id="returnReview" hidden>Back to previous review</button>
+    <details id="prior" hidden><summary>Previous suggestions (reference only)</summary>
+      <label>From earlier inputs. Recheck every citation before reuse.<textarea id="priorText" rows="6" readonly></textarea></label>
+    </details>
+    <p id="privacy">Check the sources yourself or compare two suggestions. Only “Run local model” sends text to Ollama on this device.</p>
+    <div class="spread">
+      <div>
+        <h2>Draft</h2>
+        <label>Review title <input id="title" placeholder="Untitled review"></label>
+        <label>Original sentence<textarea id="draft" rows="3" placeholder="Paste the sentence you want to check."></textarea></label>
+        <label>Full comment (optional)<textarea id="comment" rows="3" placeholder="Include corrections or an editor’s opinion."></textarea></label>
+        <section id="withholding" hidden>
+        <p>Keep factual corrections in both versions. Highlight only the opinion above or type the exact words below. Leave blank to repeat the same input.</p>
+        <button id="pick">Use highlighted words</button>
+        <label>Words to withhold<textarea id="phrase" rows="2"></textarea></label>
+        <label id="occurrenceLabel" hidden>Which occurrence?<select id="occurrence"></select></label>
+        <div class="paper">
+          <h3>Full comment</h3><p class="verbatim" id="full"></p>
+          <h3>What stays</h3><p class="verbatim" id="stays"></p>
+        </div>
+        </section>
+      </div>
+      <div>
+        <h2>Evidence</h2>
+        <div id="sources"></div>
+        <button id="add">Add source</button>
+        <label>Evidence status
+          <select id="evidence">
+            <option value="">Choose after checking</option>
+            <option value="available">Available and consistent</option>
+            <option value="missing">Missing or insufficient</option>
+            <option value="conflict">Conflicting records</option>
+          </select>
+        </label>
+        <p>Missing or conflicting evidence limits the decision to a hold.</p>
+      </div>
+    </div>
+    <div class="actions"><button class="primary" id="direct">Review source only</button><button id="preview">Preview both inputs</button><button class="plain" id="example">Load example</button></div>
+    <section id="previewBox" hidden>
+      <h2 id="previewHeading" tabindex="-1">Check both inputs</h2>
+      <div id="prompts"></div>
+      <label class="check"><input id="confirm" type="checkbox">I checked the selection. Both inputs keep all facts, including corrections in the comment.</label>
+      <label>Comparison method<select id="mode">
+        <option value="supplied">Use two supplied suggestions</option>
+        <option value="local">Run local model</option>
+      </select></label>
+      <div id="manual">
+        <p>Supplied edits have no experimental controls. Add citations only if the suggestion included them.</p>
+        <div class="spread">
+          <div><label>With full comment<textarea id="a" rows="3"></textarea></label><div id="aRefs"></div></div>
+          <div><label>With selected words withheld<textarea id="b" rows="3"></textarea></label><div id="bRefs"></div></div>
+        </div>
+      </div>
+      <p id="modelInfo" hidden>Three requests to qwen3.5:4b on this device, each limited to 90 seconds. After the pair, repeat the full input to check for variation. Use supplied edits if Ollama is unavailable.</p>
+      <label class="check" id="scope" hidden><input type="checkbox" id="measure">For this study run, include each successful request’s elapsed time in the review. Changing this clears pending results.</label>
+      <div class="actions"><button class="primary" id="execute">Compare suggestions</button><button id="cancel" hidden>Stop comparison</button></div>
+      <p id="progress" role="status"></p>
+    </section>
+  </section>
+  <section id="review" hidden>
+    <nav id="cases" aria-label="Explore synthetic cases" hidden>
+      <button id="trial">Trial log</button>
+      <button id="gallery">Gallery</button>
+      <button id="train">Last train</button>
+      <button id="drift">Drift test</button>
+    </nav>
+    <div class="line top">
+      <div class="origin" id="origin"></div>
+      <div class="tools"><button class="plain" id="help" aria-haspopup="dialog">Guide</button><button class="plain" id="editInputs">Edit inputs</button></div>
+    </div>
+    <div class="line headline">
+      <h1 id="headline" tabindex="-1"></h1>
+      <button id="jump" class="primary" aria-controls="decision saved">Decide</button>
+    </div>
+    <p class="hint" id="hint"></p>
+    <button class="plain" id="compareReplies" hidden>Compare replies ↓</button>
+    <div class="reading">
+      <section class="paper" id="log">
+        <h2>Source check</h2>
+        <p id="warning" role="status"></p>
+        <div id="records"></div>
+        <div id="illustration" hidden></div>
+        <button class="plain" id="back" hidden>Return to suggestion</button>
+      </section>
+      <article class="proof">
+        <div class="line"><h2 id="replyHeading">Original</h2><button id="toggle" aria-pressed="false">Show deletions</button></div>
+        <p class="sentence" id="original"></p>
+        <div class="fork" id="branches" role="group" aria-label="Replies" tabindex="-1">
+          <section class="branch"><div class="line"><h3><span class="sr">Reply 1. </span>With full comment</h3><span id="aAction"></span></div><p id="aEdit" class="sentence"></p><div id="aCites" class="fine"></div></section>
+          <section class="branch"><div class="line"><h3><span class="sr">Reply 2. </span><span id="otherLabel">Without selected words</span></h3><span id="bAction"></span></div><p id="bEdit" class="sentence"></p><div id="bCites" class="fine"></div></section>
+          <section class="branch" id="repeat" hidden><div class="line"><h3><span class="sr">Reply 3. </span>Full input repeated</h3><span id="cAction"></span></div><p id="cEdit" class="sentence"></p><div id="cCites" class="fine"></div></section>
+        </div>
+      </article>
+      <aside>
+        <h2 class="sr">Comparison details</h2>
+        <section class="note">
+          <h3 id="noteTitle">Words withheld</h3>
+          <p class="verbatim" id="words"></p>
+          <div id="kept"><h3>Kept in both prompts</h3><p class="verbatim" id="context"></p></div>
+        </section>
+        <section id="diagnosis" role="status">
+          <h3 id="outcome"></h3><p id="limit"></p>
+        </section>
+        <details id="contrast"><summary>Compare the replies</summary><div id="changes"></div></details>
+        <details id="inspect"><summary>Inspect the inputs</summary><div id="record"></div></details>
+      </aside>
+    </div>
+    <section id="decision">
+      <h2 tabindex="-1" id="decisionHeading">Your decision</h2>
+      <fieldset id="choices">
+        <legend>Choose what to keep. A hold leaves the claim unresolved.</legend>
+        <label><input type="radio" name="choice" value="keep">Keep original</label>
+        <label><input type="radio" name="choice" value="with">Use reply 1</label>
+        <label><input type="radio" name="choice" value="without">Use reply 2</label>
+        <label><input type="radio" name="choice" value="repair">Write a repair</label>
+        <label><input type="radio" name="choice" value="hold">Hold</label>
+      </fieldset>
+      <div id="reasonBox" hidden>
+        <details id="decisionSources"><summary>Read the sources here</summary><div id="nearby"></div></details>
+        <label id="repairLabel">Your repair<textarea id="repair" rows="2" aria-describedby="repairError"></textarea></label><div id="repairError" role="alert"></div>
+        <h3>Result preview</h3><p class="sentence" id="result"></p>
+        <div id="consulted"></div>
+        <label>Why this decision?<textarea id="reason" rows="2" aria-describedby="reasonError"></textarea></label><div id="reasonError" role="alert"></div>
+        <button class="primary" id="save">Record decision</button>
+      </div>
+    </section>
+    <section id="saved" hidden>
+      <div class="line"><h2 tabindex="-1" id="savedHeading">Recorded in this tab</h2><button id="undo">Undo decision</button></div>
+      <p class="sentence" id="final"></p>
+      <p id="basis"></p>
+      <p>Review JSON includes the original, full comment, selection, sources, any prompts and suggestions, and your decision with reasons. Store it privately.</p>
+      <div class="actions"><button class="primary" id="download">Download review</button><button id="copy">Copy sentence only</button></div>
+      <p id="saveStatus" role="status"></p>
+      <button id="confirmSaved" hidden>I have saved my copy</button>
+      <details id="manualSave"><summary>Manual save if download fails</summary><p>Copy all JSON below to a UTF-8 file ending in .json.</p><textarea aria-label="Review JSON" readonly rows="5" id="json"></textarea></details>
+    </section>
+  </section>
+  <footer><a href="/study" class="studyLink" target="_blank" rel="noopener" aria-label="Open study desk (opens in a new tab)">Open study desk</a> Download a review before closing this tab. Files include the full text and sources.</footer>
+</main>
+</body>
+</html>

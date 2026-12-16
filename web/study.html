@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Study desk | Shadow Edit</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg%20viewBox%3D%220%200%2038%2036%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%3E%3Cpath%20fill%3D%22%23e7a450%22%20d%3D%22M0%209h27v27H0z%22%2F%3E%3Cpath%20fill%3D%22%23fffefa%22%20d%3D%22M9%200h28v27H9z%22%2F%3E%3Cpath%20fill%3D%22none%22%20stroke%3D%22%23123331%22%20stroke-width%3D%222.4%22%20d%3D%22M15%208h16m-16%205h10m-10%205h15%22%2F%3E%3C%2Fsvg%3E">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/study.css">
+  <script type="module" src="/study-ui.mjs"></script>
+</head>
+<body spellcheck="false">
+<noscript>Enable JavaScript to review drafts in this tab.</noscript>
+<header><div class="wrap bar">
+    <div class="brand">
+      <svg viewBox="0 0 38 36" aria-hidden="true"><path fill="#e7a450" d="M0 9h27v27H0z"/><path fill="#fffefa" d="M9 0h28v27H9z"/><path fill="none" stroke="#123331" stroke-width="2.4" d="M15 8h16m-16 5h10m-10 5h15"/></svg>
+      Shadow Edit
+    </div>
+
+  <a class="studyLink" href="/" target="_blank" rel="noopener" aria-label="Open editor (opens in a new tab)">Open editor</a>
+</div></header>
+<main class="wrap">
+  <div id="error" role="alert" tabindex="-1"></div>
+  <section id="welcome">
+    <div class="intro">
+      <div>
+        <p class="kicker">Study desk</p>
+        <h1>What would you put in print?</h1>
+        <p class="deck">Check one sentence at a time against its sources. Some drafts come with suggestions. The final wording is yours.</p>
+        <div class="actions">
+          <button class="primary" id="open">Open assignment</button>
+          <button id="practice">Try three examples</button>
+          <input hidden type="file" accept=".json,application/json" id="file">
+        </div>
+        <p class="fine">Open a tasks or grade JSON file. Timed reviews start only when you’re ready.</p>
+      </div>
+      <figure>
+        <figcaption>Example <span>Notice 04</span></figcaption>
+        <p class="sentence">The pool opens <span class="sr">Removed </span><del>at dawn.</del> <span class="sr">Added </span><ins>at 8 am.</ins></p>
+        <div><h2>Pool schedule, p. 2</h2><p class="verbatim">“Doors open daily at 8 am.”</p></div>
+      </figure>
+    </div>
+    <details><summary>Setting up a study?</summary>
+      <p>Organizers need the source edition and Node.js 24 or later. Run this command from the project folder, then open a tasks file from the new directory.</p>
+      <pre>node study.mjs demo4 .study-demo</pre>
+      <p>Use a different folder name for each run. Keep the key private. See docs/STUDY.md for grading and reporting.</p>
+    </details>
+  </section>
+  <section id="ready" class="narrow" hidden>
+    <p id="kind" class="kicker"></p>
+    <h1 tabindex="-1" id="brief"></h1>
+    <p id="instructions" class="deck"></p>
+    <p id="consent"></p>
+    <div class="actions"><button class="primary" id="begin"></button><button id="cancel">Close file</button></div>
+  </section>
+  <section id="work" hidden>
+    <div id="meter" class="line">
+      <h1 tabindex="-1" id="position"></h1>
+      <span id="clock" role="timer" aria-label="Time left"></span>
+      <span id="alert" role="status" class="sr"></span>
+    </div>
+    <div class="desk">
+      <section>
+        <h2>Original</h2><p class="sentence" id="original"></p>
+        <div class="paper"><h2>Sources</h2><div id="records"></div><button id="returnSuggestion" hidden>Back to suggestion</button></div>
+        <p id="warning" role="status"></p>
+        <div id="notes"></div>
+      </section>
+      <section class="proof">
+        <div id="suggestions"></div>
+        <div id="edit">
+          <label id="entry">Your final wording<textarea rows="3" id="sentence" aria-describedby="problem"></textarea></label>
+          <p id="problem" tabindex="-1" role="alert"></p>
+          <div id="refs"></div>
+          <p class="fine">Check the sources you used. Hold if you can’t support a sentence. Your choice is final for this draft.</p>
+          <div class="actions"><button class="primary" id="save">Save wording</button><button id="hold">Hold claim</button></div>
+        </div>
+        <div id="grading" hidden>
+          <h2>Submitted decision</h2>
+          <p id="answer" class="sentence"></p>
+          <p id="used"></p><div id="questions"></div>
+          <p id="missing" role="alert" tabindex="-1"></p>
+          <div class="actions"><button class="primary" id="grade">Record grade</button><button id="previousGrade" hidden>Previous decision</button></div>
+        </div>
+      </section>
+    </div>
+  </section>
+  <section id="done" class="narrow" hidden>
+    <p class="kicker" id="finished"></p>
+    <h1 tabindex="-1" id="summary"></h1>
+    <p class="deck" id="count"></p>
+    <section id="feedback" hidden>
+      <h2>Check your work</h2>
+      <p>Compare your decision with each passage. These notes point out the facts to check. No automatic score is assigned.</p>
+    </section>
+    <p>Download your file before closing this tab. Keep it private.</p>
+    <div class="actions"><button class="primary" id="download">Download results</button><button id="reviseGrade" hidden>Review grades</button></div>
+    <button id="confirmed" hidden>I have saved my copy</button>
+    <p id="downloadStatus" role="status"></p>
+    <details id="manualSave"><summary>Manual save</summary><label>Copy into a UTF-8 JSON file<textarea id="json" rows="6" readonly></textarea></label></details>
+  </section>
+  <footer>Files stay in this tab until you download them. Closing the tab clears your work. No model runs here.</footer>
+</main>
+</body>
+</html>

@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "4f4965fb46d8e4e293712f7cf7d38854eaa25c0b21b871f46dd83ec0098aa6b6",
+      "allowed": [
+        "11 of 12 sites completed the trial.",
+        "Eleven sites finished. One remains pending."
+      ],
+      "wrong": [
+        "All 12 sites completed the trial."
+      ]
+    }
+  ]
+}
