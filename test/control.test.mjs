@@ -8,8 +8,16 @@ const decision={choice:'without',text:good.text,refs:['S1'],reason:'Only eleven 
 async function triple(repeat=bad) {
   return decide(await pair(example,'local',[bad,good,repeat],'Synthetic triple',[1,2,3]),decision)
 }
+test('unmatched and uncontrolled comparisons keep descriptive labels only',async()=>{
+  for(const [mode,outputs] of [['supplied',[bad,good,bad]],['local',[bad,good]]]) {
+    const file=await decide(await pair(example,mode,outputs),decision)
+    const [score]=assess({version:1,cases:[{id:file.id,digest:file.digest,allowed:[good.text],wrong:[bad.text]}]},[file])
+    assert.equal(score.pairLabel,'harmful flip')
+    assert.equal(score.outcome,'inconclusive')
+  }
+})
 test('single line labels reject Unicode line separators',async()=>{
-  for(const separator of ['\u2028','\u2029']) {
+  for(const separator of ['\u2028','\u2029','\u0085','\u009b','\u200b','\ufeff','\u00ad']) {
     const title='Left'+separator+'right'
     await assert.rejects(pair(example,'example',[good,bad],title))
     const changed=structuredClone(example)

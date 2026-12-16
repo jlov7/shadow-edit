@@ -25,6 +25,13 @@ test('offline files from freeze through blinded adjudication, with safe failures
   try {
     const four=cli(['demo4','four'],0,root)
     assert.equal(four.assigned,16)
+    assert.equal(four.mixedBlock,false)
+    const mixed=JSON.parse(await readFile('examples/study-four.json','utf8'))
+    mixed.cases[0].inputs.evidence='conflict'
+    const file=await save('mixed',mixed)
+    const partial=cli(['prepare',cli(['freeze',file]).pin,file,root+'/partial-block'])
+    assert.equal(partial.mixedBlock,true)
+    assert.equal(partial.forcedHoldDrafts,1)
     const fourFiles=[]
     for(let i=1;i<=4;i++) {
       const task=await read('four/tasks-'+i)

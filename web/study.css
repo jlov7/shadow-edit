@@ -1,3 +1,6 @@
+dialog { width:min(28rem,92%); padding:24px; margin:auto; color:inherit; background:var(--paper); border:1px solid var(--line) }
+dialog::backdrop { background:#11251f80 }
+#remaining { margin:16px 0; font-variant-numeric:tabular-nums }
 .intro,.desk { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,.88fr); gap:8%; align-items:start }
 .intro { padding:clamp(44px,8vw,120px) 0; align-items:center }
 .kicker,figcaption { font-size:.875rem; font-weight:700;  color:var(--green) }

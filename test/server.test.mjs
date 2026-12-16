@@ -56,11 +56,31 @@ test('serve only allowlisted assets and same-origin bounded requests, never echo
     assert.match(JSON.parse(r.text).requestId,/^[a-f0-9-]{36}$/)
     assert.ok(!r.text.includes(example.original))
   }
+  for(const evidence of ['missing','conflict']) {
+    const body=JSON.stringify({inputs:{...example,evidence},index:0})
+    assert.equal((await send('/suggest','POST',{},body)).status,400)
+  }
   assert.equal(calls,0)
   assert.equal((await send('/suggest','POST',{},sample)).status,200)
   assert.equal((await send('/suggest','POST',{'content-type':'application/json; charset=UTF-8'},sample)).status,200)
   assert.equal(calls,2)
 })
+test('model diagnostics distinguish failures without disclosing the response',async t=>{
+  let problem='digest-mismatch'
+  const transport=async url=>url.endsWith('tags')?
+    Response.json({models:[{name:model,digest:problem==='digest-mismatch'?'wrong':revision}]}):
+    Response.json({model,done:true,done_reason:problem==='truncated'?'length':'stop',
+      message:{role:'assistant',content:'private synthetic draft'}})
+  const send=await start(t,(prompt,ids,signal)=>generate(prompt,ids,signal,transport))
+  for(problem of ['digest-mismatch','truncated','invalid-output']) {
+    const {status,text}=await send('/suggest','POST',{},sample)
+    assert.equal(status,503)
+    const body=JSON.parse(text)
+    assert.ok(body.requestId)
+    assert.deepEqual(body,{error:problem,requestId:body.requestId})
+  }
+})
+
 test('timeout, bounded concurrency, invalid output and recovery',async t=>{
   let i=0
   const send=await start(t,async(prompt,ids,signal)=>{
@@ -127,6 +147,12 @@ test('adapter pins model before and after, refuses redirects and invalid JSON, s
   const testCall=fn=>generate('synthetic',['S1'],AbortSignal.timeout(1000),fn)
   assert.deepEqual(await testCall(transport),examples[1])
   assert.deepEqual(urls,['tags','chat','tags'].map(s=>'http://127.0.0.1:11434/api/'+s))
+  answer.message.thinking='unexpected output'
+  await assert.rejects(testCall(transport),/invalid-output/)
+  delete answer.message.thinking
+  answer.done_reason='length'
+  await assert.rejects(testCall(transport),/truncated/)
+  answer.done_reason='stop'
   let count=0
   await assert.rejects(testCall(async()=>{count++;return Response.json({models:[{name:model,digest:'changed'}]})}))
   assert.equal(count,1)

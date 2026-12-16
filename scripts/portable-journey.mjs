@@ -88,8 +88,11 @@ try {
   await page.click('#save')
   await page.waitForSelector('#problem')
   assert.equal(await page.inputValue('#sentence'),large)
-  page.once('dialog',d=>d.accept())
   await page.click('#hold')
+  await page.click('#resume')
+  assert.equal(await page.inputValue('#sentence'),large)
+  await page.click('#hold')
+  await page.click('#discard')
   for(let i=0;i<2;i++) {
     await page.click('#begin')
     await page.click('#hold')

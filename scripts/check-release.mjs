@@ -58,6 +58,7 @@ export function inspect(paths,read) {
     ensure(!/(?:\/(?:Users|home|private|Volumes)\/|[a-z]:\\Users\\|notion\.(?:com|so)\/|linear\.app\/|(?:drive|docs)\.google\.com\/|file:\/\/|\.ts\.net\b|^(?:<{7}|>{7})(?:\s|$)|\0)/im.test(text),'Check private paths or conflict markers in '+path)
     if(!path.endsWith('.md')) continue
     for(const [,link] of text.matchAll(/\]\(([^)]+)\)/g)) {
+      ensure(!/^https?:\/\/(?:127\.0\.0\.1|localhost|\[::1\])(?:[:/]|$)/i.test(link),'Use plain text for loopback addresses in '+path)
       if(/^https?:\/\//.test(link)) continue
       const target=posix.join(posix.dirname(path),link.split('#')[0]).replace(/\/$/,'')
       ensure(set.has(target) || dirs.has(target),'Broken local link in '+path)

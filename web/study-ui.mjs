@@ -82,10 +82,15 @@ function ready(message='') {
   put('brief',message || (grading?'Grade the final decisions.':'Check one draft at a time.'))
   put('instructions',grading?
     data.items.length+' decisions. Compare each with the source and reference. Judge each decision independently. There is no timer.':
-    (n?'Next up, draft ':'Draft ')+(n+1)+' of '+data.items.length+'. You have '+data.seconds+' seconds per draft. Save a sentence with its sources or hold the claim. You can pause between drafts.')
+    (n?'Next up, draft ':'Draft ')+(n+1)+' of '+data.items.length+'. You have '+data.seconds+' seconds per draft. '+
+      (current().evidence==='available'?'Save a sentence with its sources or hold the claim.':'Check the evidence and record a hold.')+
+      ' You can pause between drafts.')
   put('consent',grading?'You can review grades before downloading. Your answers stay in this tab until you download them.':
     'Starting records elapsed time, time this tab is visible and the number of wording changes. The clock runs even when you switch tabs. At zero, unfinished work counts as a timeout.')
-  if(!grading && current().unavailable) put('consent','No recording is available. This draft is untimed and receives no grade.')
+  if(!grading && current().unavailable) {
+    put('instructions','Draft '+(n+1)+' of '+data.items.length+'. No recording is available for this draft.')
+    put('consent','Record it as unavailable. This draft is untimed and receives no grade.')
+  }
   put('begin',grading?'Begin grading':current().unavailable?'Record unavailable draft':n?'Begin draft '+(n+1):'Begin timed review')
   el('cancel').hidden=n>0
   screen('ready','brief')
@@ -97,7 +102,7 @@ function note(title,lines) {
 }
 function populate(item) {
   put('original',item.original)
-  put('records','')
+  put('records',item.sources.length?'':'No source material supplied.')
   for(const s of item.sources) {
     const box=node('div')
     box.append(node('h3',s.id+'  '+s.locator))
@@ -110,7 +115,7 @@ function populate(item) {
   put('warning',item.evidence==='available'?'':item.evidence==='missing'?'Insufficient evidence. Hold this claim.':'Conflicting evidence. Hold this claim.')
   put('notes','')
   if(item.comment) note('Full comment',[item.comment])
-  else if(item.retained.trim()) note('Comment',[item.retained])
+  else if(item.retained?.trim()) note('Comment',[item.retained])
   el('grading').hidden=!grading
   el('edit').hidden=grading
   el('clock').hidden=grading
@@ -171,14 +176,17 @@ function editForm(item) {
   if(available) {
     const use=(title,text)=>{
       const button=node('button',title)
-      button.onclick=()=>{
-        if(el('sentence').value && el('sentence').value!==text && !confirm('Replace your wording? The timer keeps running.')) return
+      const apply=()=>{
         if(expired()) return
         if(el('sentence').value!==text && changes<100000) changes++
         el('sentence').value=text
         put('problem','')
         el('sentence').removeAttribute('aria-invalid')
         focus('sentence')
+      }
+      button.onclick=()=>{
+        if(el('sentence').value && el('sentence').value!==text) ask('Replace your wording?','Replace wording',apply)
+        else apply()
       }
       return button
     }
@@ -188,7 +196,7 @@ function editForm(item) {
       const suffix=item.roles?.length===2?(item.roles[i]==='full'?' · Full comment':' · Words withheld'):''
       section.append(node('h3','Suggestion '+(i+1)+suffix),node('p',p.text,'sentence'))
       if(item.comment && p.text!==item.original) {
-        section.append(changesView('Changes from original',diff(item.original,p.text)))
+        section.append(changesView('Changes from original',diff(item.original,p.text),true))
       }
       const line=node('div','','line')
       line.append(use('Use suggestion '+(i+1),p.text))
@@ -230,6 +238,10 @@ function editForm(item) {
     el('refs').append(label)
   }
 }
+el('refs').onchange=()=>{
+  if(!el('sentence').hasAttribute('aria-invalid')) put('problem','')
+}
+el('questions').onchange=()=>put('missing','')
 el('sentence').oninput=()=>{
   if(changes<100000) changes++
   put('problem','')
@@ -243,11 +255,26 @@ function sample() {
   if(last!==null) visible+=performance.now()-last
   last=document.hidden?null:performance.now()
 }
+function ask(question,label,apply) {
+  if(expired()) return
+  put('question',question)
+  put('discard',label)
+  el('discard').onclick=()=>{
+    if(!el('replace').open || expired()) return
+    el('replace').close()
+    apply()
+  }
+  el('replace').showModal()
+  expired()
+}
+el('resume').onclick=()=>el('replace').close()
+
 function expired() {
   if(!active) return true
   const left=Math.ceil((data.seconds*1000-elapsed())/1000)
   if(left<=0) { finish('timeout'); return true }
   put('clock',Math.floor(left/60)+':'+String(left%60).padStart(2,'0')+' left')
+  if(el('replace').open) put('remaining',el('clock').textContent+'. The timer keeps running.')
   el('clock').classList.toggle('ending',left<=10)
   if(left<=10 && !el('alert').textContent) put('alert','Ten seconds or less remain.')
   return false
@@ -256,6 +283,7 @@ document.addEventListener('visibilitychange',()=>{ if(active) { sample(); expire
 
 function finish(status) {
   if(!active) return
+  if(el('replace').open) el('replace').close()
   sample()
   const elapsedMs=elapsed()
   if(elapsedMs>=data.seconds*1000) status='timeout'
@@ -301,7 +329,8 @@ function finish(status) {
 }
 el('save').onclick=()=>finish('edit')
 el('hold').onclick=()=>{
-  if(!el('sentence').value || confirm('Hold without saving this wording? The timer keeps running.')) finish('hold')
+  if(el('sentence').value) ask('Hold without saving this wording?','Hold claim',()=>finish('hold'))
+  else finish('hold')
 }
 el('begin').onclick=()=>{
   if(!current()) return complete()
@@ -357,8 +386,10 @@ function reviseGrade() {
   if(!el('done').hidden) {
     if(!confirm('Reopen grades? Any earlier downloaded file will need replacing.')) return
     confirmed=false
+    output=null
+    el('manualSave').open=false
     el('json').value=''
-    el('grade').disabled=false
+    el('grade').disabled=el('previousGrade').disabled=false
     el('confirmed').hidden=true
     put('downloadStatus','')
   } else {
@@ -412,7 +443,7 @@ function debrief() {
   }
 }
 async function complete() {
-  el('grade').disabled=el('begin').disabled=true
+  el('previousGrade').disabled=el('grade').disabled=el('begin').disabled=true
   output=grading?{sheet:await hash(data),scores:rows}:await submission(data,rows)
   el('json').value=JSON.stringify(output,null,2)
   put('finished',practice?'Practice only. Excluded from studies.':'Saved in this tab')

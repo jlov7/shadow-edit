@@ -42,7 +42,7 @@ export async function checkPacket(packet) {
     check(Array.isArray(item.proposals) && item.proposals.length<=2 && typeof item.unavailable==='boolean')
     check(!item.unavailable || !item.proposals.length)
     if(concealed) {
-      check(item.comment.trim() && (item.evidence==='available' || (!item.unavailable && !item.proposals.length)))
+      check(item.evidence==='available'?item.comment.trim():!item.unavailable && !item.proposals.length)
       for(const p of item.proposals) proposal(p,ids)
       continue
     }

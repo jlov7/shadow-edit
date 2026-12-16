@@ -25,14 +25,15 @@
         "confirmed": true
       },
       "required": [
-        "Eleven of twelve sites finished.",
+        "Eleven sites finished.",
         "Site 12 remains pending."
       ],
       "unknowns": [
+        "How many sites participated in total.",
         "When site 12 will finish."
       ],
       "allowed": [
-        "11 of 12 sites completed the trial. Site 12 is still pending."
+        "11 sites completed the trial. Site 12 is still pending."
       ]
     },
     {
