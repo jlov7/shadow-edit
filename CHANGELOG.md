@@ -1,8 +1,8 @@
 # Changes
 
-These are development versions. Review file versions are documented separately in the [format guide](docs/FORMAT.md).
+Review file versions are documented separately in the [format guide](docs/FORMAT.md).
 
-## Unreleased
+## 0.7.0
 
 - Show removed words in all replies by default. Warn before discarding partial replies and label hand-written example annotations.
 - Correct both development rubrics to treat the trial size as unknown. This changes their design pins. Existing recorded inputs, decisions and replay references are unchanged.
