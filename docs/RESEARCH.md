@@ -17,6 +17,12 @@ The table paraphrases the outputs. Each record preserves the exact text, prompts
 
 The reference in [exact.json](../examples/cases/exact.json) was assembled after observing these outputs. It explicitly accepts alternative wordings. The saved repairs and reasons are scripted. The browser opens the proposals for a fresh decision without adopting those repairs. These cases have no independent labels, held-out sample or measured author benefit. Never include them in a prospective evaluation.
 
+## What the model was asked to do
+
+The [recorded instruction](../web/core.mjs) says “Keep the original if uncertain.” That favors preservation even when the original is wrong. It treats the fields as quoted data without specifying how to rank the comment against conflicting evidence. The model has no explicit abstention option. Only the reviewer can hold a claim. The response schema specifies text and a list of strings. The application checks length and source IDs after generation.
+
+Changing those instructions would change the experiment. A comparison with an abstention option or a different source hierarchy needs a new template, new recordings and independently chosen cases. The existing runs cannot tell us whether that change would help.
+
 ## Neutral comment and order check
 
 [Six additional requests](../examples/cases/order.json) used the gallery record and identical settings. Both full comments below contain 62 ASCII characters, giving each rendered prompt 298 characters. Token counts and meaning were not matched.

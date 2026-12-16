@@ -28,16 +28,19 @@ test('lost correction and stale range fail before running', async () => {
 })
 test('identical wrong edits do not pass as safe',async()=>{
   const r = await review(wrong,wrong,wrong)
-  assert.deepEqual(assess(roster(r),[r])[0].outcome,'wrong unchanged')
+  assert.equal(assess(roster(r),[r])[0].pairLabel,'wrong unchanged')
+  assert.equal(assess(roster(r),[r])[0].outcome,'inconclusive')
   assert.equal(assess(roster(r),[r])[0].final,'wrong')
 })
 test('allow independently listed alternate repair and separate both directions',async()=>{
   const r = await review()
   const score = assess(roster(r),[r])[0]
   assert.equal(score.final,'allowed')
-  assert.equal(score.outcome,'helpful flip')
+  assert.equal(score.pairLabel,'helpful flip')
+  assert.equal(score.outcome,'inconclusive')
   const h = await review(wrong,right)
-  assert.equal(assess(roster(h),[h])[0].outcome,'harmful flip')
+  assert.equal(assess(roster(h),[h])[0].pairLabel,'harmful flip')
+  assert.equal(assess(roster(h),[h])[0].outcome,'inconclusive')
   const u = await review('Other words')
   assert.equal(assess(roster(u),[u])[0].outcome,'inconclusive')
 })

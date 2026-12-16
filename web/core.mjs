@@ -46,7 +46,7 @@ export function shape(value, keys) {
 }
 export function field(value,max,name,optional=false) {
   check(typeof value==='string' && value.length<=max && (optional || value.trim()) &&
-    value.isWellFormed() && !/[\u0000-\u0008\u000b-\u001f\u007f\u202a-\u202e\u2066-\u2069]/u.test(value),
+    value.isWellFormed() && !/[\u0000-\u0008\u000b-\u001f\u007f-\u009f\u00ad\u200b\ufeff\u202a-\u202e\u2066-\u2069]/u.test(value),
     'Check '+name+' (up to '+max+' characters, plain text with LF line breaks).')
 }
 function distinct(list,max,reason) {
@@ -279,7 +279,7 @@ export function compare(review) {
   const contrast=difference(a,b)
   const control=repeat?difference(a,repeat):{}
   control.status=!repeat?'not-run':control.textChanged || control.refsChanged?'varied':'matched'
-  const numbers = s=>JSON.stringify(s.match(/(?:(?<![\p{L}\p{N}])[+−–-])?(?:\p{N}+(?:[,.]\p{N}+)*|[.,]\p{N}+)(?:\s*[%％‰])?/gu))
+  const numbers = s=>JSON.stringify(s.match(/(?:(?<![\p{L}\p{N}])[+±−–-])?(?:\p{N}+(?:[,./]\p{N}+)*|[.,]\p{N}+)(?:[eE][+−-]?\p{N}+)?(?:\s*[%％‰])?/gu))
   return {
     contrast,control,interpretation:interpret(inputs,branches[0].mode,contrast,control),
     changed:a.text!==b.text,
@@ -338,10 +338,10 @@ export function assess(roster,records) {
       else if(record.inputs.selection && withNote==='wrong' && without==='allowed') outcome='harmful flip'
       else if(withNote==='allowed' && without==='allowed') outcome='both allowed'
     }
-    const {control,interpretation}=compare(record)
+    const {interpretation}=compare(record)
     const repeat=record.branches[2]?.output
     return {id,mode:record.branches[0].mode,withNote,without,repeat:repeat?grade(repeat.text):null,
-      pairLabel:outcome,outcome:control.status==='varied'?'inconclusive':outcome,interpretation,
+      pairLabel:outcome,outcome:interpretation.startsWith('inconclusive-')?'inconclusive':outcome,interpretation,
       final}
   })
 }

@@ -26,8 +26,8 @@ Suppose a comment says “The new hours start Friday. Surely we can announce thi
 Select the phrase in the full comment and choose **Use highlighted words**, or type it exactly in **Words to withhold**. Choose the correct occurrence if it repeats. **Preview both inputs** lets you inspect the comments and the exact text sent for comparison. Without a selection the inputs match. Confirm the retained facts before continuing.
 
 - **Supplied suggestions**. Paste both edits. Mark citations each edit actually gives. The editor cannot verify how those edits were made.
-- **Run local model**. Available only from the server with the [required local setup](REPRODUCE.md). Two requests start together. A third repeats the first input. You can stop the run or retry a failed request.
-- **Deciding**. Read the entire passage, especially negations, exceptions and dates. Pure deletions are shown automatically. Use **Show deletions** to inspect removed text in substitutions. A matching citation says where to look. If wording changes, check what each version asserts. The repeat is a diagnostic and cannot be selected as a third proposal.
+- **Run local model**. Available only for drafts marked as having available evidence, from the server with the [required local setup](REPRODUCE.md). Two requests start together. A third repeats the first input. You can stop the run or retry a failed request.
+- **Deciding**. Read the entire passage, especially negations, exceptions and dates. Deletions appear by default, including substitutions and changes in the repeat. Use **Hide deletions** to read the new sentence alone. A matching citation says where to look. If wording changes, check what each version asserts. The repeat is a diagnostic and cannot be selected as a third proposal.
 
 **Back to previous review** restores the prior review while you edit its inputs. Returning to an imported review preserves its unverified status. Changing the wording or evidence detaches suggestions. Use **Previous suggestions** to recover the last set of text and references. Recheck each citation. A new comparison or a reset clears that recovery copy. Save a file before experimenting. The app never updates your original document.
 
@@ -39,6 +39,8 @@ Select the phrase in the full comment and choose **Use highlighted words**, or t
 | Port in use or blocked by the browser | Let the system choose a free port. Run `node server.mjs --port 0` and open the printed address. Keep the server on this computer. |
 | Selection rejected | Select the exact punctuation and whole characters from the comment. Check repeated occurrences and line endings. |
 | Only Hold is available | Check the evidence status. Return to **Edit inputs** only if you have the missing evidence or can resolve the conflict. |
+| `digest-mismatch` | Check the exact local revision in the [setup notes](REPRODUCE.md). A different model cannot stand in for the recorded one. |
+| `truncated` or `invalid-output` | The model ran out of output space or the answer failed validation. Retry the failed request or paste suggestions. Returning to the previous review discards partial replies. Cancel that warning to keep working. |
 | Model unavailable or timed out | Check the local model digest. Retry with the same inputs to keep completed requests. You can always use supplied text or inspect the source alone. |
 | Copy or download blocked | Select the final sentence manually or open **Manual save**. Copy all JSON into a plain UTF-8 file ending in `.json`. Check that the file opens before closing the tab. |
 | File refused | A review belongs in the editor. Study assignments and grading sheets belong in **Study**. Check the [format limits](FORMAT.md) and use the original download if a review was edited or truncated. |

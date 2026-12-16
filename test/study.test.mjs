@@ -99,6 +99,8 @@ test('missing and unavailable attempts never look like instantaneous review',asy
   const data=await report(index,{sheet:await hash(grade),scores:[]},{sheet:await hash(second),scores:[]})
   for(const row of Object.values(data.totals)) {
     assert.equal(row.eligibleElapsedMs,null)
+    assert.equal(row.eligibleVisibleMs,null)
+    assert.equal(row.eligibleChanges,null)
     assert.equal(row.timed,0)
   }
 })
@@ -226,11 +228,11 @@ test('the study desk example cannot become a prospective draft',async()=>{
   plan.purpose='prospective'
   for(const c of plan.cases) c.inputs.original='Fresh synthetic draft '+c.draft
   await freeze(plan)
-  for(const original of ['the pool opens at DAWN.','The pool opens at dawn.','All six archives opened.','Six archives opened.',
-    'The class starts at noon.','Noon.',
+  for(const original of ['The west branch closes at six','The library is not open.', 'the pool opens at DAWN.','The pool opens at dawn.','All six archives opened.','Six archives opened.',
+    'The class starts at noon.','Noon.','  Not all sites responded.  ','No\u200don.','No\u{e0061}on.',
     'The treatment may help. It did not reduce delays.']) {
     plan.cases[0].inputs.original=original
-    await assert.rejects(freeze(plan))
+    await assert.rejects(freeze(plan),/exposed/)
   }
 })
 test('mandatory holds never count as ties or evidence about suggestion quality',async()=>{
@@ -290,6 +292,7 @@ test('a dispute in a third condition cannot hide fully observed pairs',async()=>
   const scores=grade.items.map(({id})=>({id,unsupported:arm(id)==='single',lost:false,falseStop:false}))
   const first={sheet:await hash(grade),scores}
   const other={sheet:await hash(second),scores:scores.map(s=>({...s,lost:arm(s.id)==='source'}))}
+  await assert.rejects(report({...index,purpose:'prospective'},first,other),/Resolve disputed/)
   const data=await report(index,first,other)
   assert.equal(data.completeDrafts,0)
   assert.equal(data.paired.single.unsupported.fewer,0)
@@ -385,11 +388,51 @@ test('four conditions match comment exposure and balance transitions, draft, pos
   const r=await report(index,{sheet:await hash(grade),scores},{sheet:await hash(second),scores})
   assert.equal(r.completeDrafts,4)
   assert.equal(r.paired.full.drafts,4)
+  assert.deepEqual(r.paired.full.pairOrderCounts,{fullFirst:2,withheldFirst:2})
+  assert.deepEqual(r.controlBounds.singleVsFull.lost,[0,0])
+  assert.equal(r.controlTimedPairs.singleVsFull.drafts,4)
+  const copy=structuredClone(index)
+  copy.attempts[0].audit.repeatStatus='varied'
+  await assert.rejects(report(copy,{sheet:await hash(grade),scores},{sheet:await hash(second),scores}))
   assert.equal(r.availablePairs.single.reviewerBalanced,true)
   assert.equal(r.agreement.lost.agreed,16)
   assert.ok(r.attempts.every(t=>t.audit.repeatStatus==='matched' && t.audit.record))
   plan.cases[0].inputs.selection=null
   await assert.rejects(freeze(plan))
+})
+
+test('mixed blocks minimize order skew and disclose partial eligible blocks',async()=>{
+  const recordings=[...reviews,await read('bridge')]
+  for(const n of [1,2,3]) {
+    const plan=parse(await readFile('examples/study-four.json','utf8'))
+    for(const row of plan.cases.slice(n)) row.inputs.evidence='conflict'
+    const files=recordings.filter(r=>plan.cases.slice(0,n).some(c=>c.inputs.original===r.inputs.original))
+    const batch=await issue(plan,await freeze(plan),files)
+    const pairs=batch.key.links.filter(l=>l.pairOrder)
+    assert.equal(pairs.length,n)
+    const full=pairs.filter(l=>l.pairOrder[0]==='full').length
+    assert.equal(Math.abs(n-2*full),n%2)
+    const {index,grade,second}=await blind(batch.key,[])
+    const r=await report(index,{sheet:await hash(grade),scores:[]},{sheet:await hash(second),scores:[]})
+    assert.ok(r.limits.some(l=>l.includes('split a block')))
+  }
+})
+
+test('a mandatory hold needs no invented comment or selection in four-condition studies',async()=>{
+  const plan=parse(await readFile('examples/study-four.json','utf8'))
+  for(const [i,row] of plan.cases.entries()) {
+    Object.assign(row.inputs,{evidence:i%2?'conflict':'missing',comment:'',selection:null})
+    if(!i) row.inputs.sources=[]
+  }
+  const batch=await issue(plan,await freeze(plan),[])
+  assert.ok(batch.packets.every(p=>p.items.every(i=>!i.unavailable && !i.proposals.length)))
+  const {index,grade,second}=await blind(batch.key,[])
+  const r=await report(index,{sheet:await hash(grade),scores:[]},{sheet:await hash(second),scores:[]})
+  assert.equal(r.forcedHoldDrafts,4)
+  assert.equal(r.paired.source.drafts,0)
+  assert.equal(r.bounds.source.lost,null)
+  plan.cases[1].inputs.evidence='available'
+  await assert.rejects(freeze(plan),/Select/)
 })
 
 test('mandatory holds need neither model generation nor grading',async()=>{
@@ -415,7 +458,7 @@ test('deadline-capped timing retains the slowest pair even when no grade exists'
     const last=draft===design.cases[2].draft
     const timeout=last && arm==='paired'
     const ms=timeout?1200000:last?100000:arm==='paired'?50000:55000
-    return {text:timeout?null:i.original,refs:timeout?[]:['S1'],status:timeout?'timeout':'edit',elapsedMs:ms,visibleMs:5000,changes:1}
+    return {text:timeout?null:i.original,refs:timeout?[]:['S1'],status:timeout?'timeout':'edit',elapsedMs:ms,visibleMs:ms,changes:1}
   }))))
   const {index,grade,second}=await blind(setup.key,files)
   const scores=grade.items.map(({id})=>({id,lost:false,falseStop:false,unsupported:false}))
@@ -425,4 +468,6 @@ test('deadline-capped timing retains the slowest pair even when no grade exists'
   assert.equal(data.timedPairs.source.pairedTimeouts,1)
   assert.equal(data.timedPairs.source.elapsedDeltaMs,10000)
   assert.equal(data.totals.paired.eligibleElapsedMs,220000)
+  assert.equal(data.totals.paired.eligibleVisibleMs,220000)
+  assert.equal(data.totals.paired.visibleMs,1300000)
 })

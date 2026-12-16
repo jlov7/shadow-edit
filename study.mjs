@@ -33,7 +33,10 @@ async function main([op,...args]) {
   if(op==='prepare') {
     const {packets,key}=await issue(data,pin,await Promise.all(files.map(file=>load(file))))
     await save(dir,{'private-key':key,...Object.fromEntries(packets.map((p,i)=>['tasks-'+(i+1),p]))})
-    return {pin,privateKeyPin:await hash(key),assigned:key.links.length,unavailable:packets.flatMap(p=>p.items).filter(i=>i.unavailable).length}
+    const forcedHoldDrafts=data.cases.filter(c=>c.inputs.evidence!=='available').length
+    return {pin,privateKeyPin:await hash(key),assigned:key.links.length,forcedHoldDrafts,
+      mixedBlock:packets.length===4?forcedHoldDrafts%4!==0:null,
+      unavailable:packets.flatMap(p=>p.items).filter(i=>i.unavailable).length}
   }
   if(op==='blind' && files.length<=4) {
     const {grade,second,index}=await blind(data,await Promise.all(files.map(read)))
@@ -47,10 +50,7 @@ async function main([op,...args]) {
     return {disagreements:sheet.items.length,sheetCreated:true}
   }
   if(op==='report' && [1,2].includes(files.length)) {
-    const result=await report(data,await read(dir),await read(files[0]),files[1]?await read(files[1]):undefined)
-    check(data.purpose!=='prospective' || result.resolved===result.disagreements.length,
-      'Resolve disputed grades with adjudicate before opening the prospective report.')
-    return result
+    return report(data,await read(dir),await read(files[0]),files[1]?await read(files[1]):undefined)
   }
   throw new Error()
 }
@@ -61,7 +61,7 @@ main(process.argv.slice(2)).then(out=>process.stdout.write(JSON.stringify(out,nu
     'Choose a new output directory.','Expected one local recording per available input.',
     'Recording outside the frozen roster.','Select the words to withhold for each four-condition draft.',
     'Use four, eight or twelve drafts for version 2 or three, six or nine for version 1.',
-    'A draft occurs more than once.','Shorten the references to fit the grading files.','Shorten the inputs to fit the assignment key.',
+    'A draft occurs more than once.','A prospective draft matches an exposed example.','Shorten the references to fit the grading files.','Shorten the inputs to fit the assignment key.',
     'Duplicate submission.','Submission is stale, reordered or damaged.','Submission belongs to another study.',
     'Resolve disputed grades with adjudicate before opening the prospective report.',
     'Grade contradicts decision type.','Duplicate or substituted grade.'

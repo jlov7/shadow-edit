@@ -137,7 +137,10 @@ async function practice({page,act,at,state}) {
   await act('#returnSuggestion')
   assert.ok(await cite.evaluate(el=>el===document.activeElement))
   await act('#suggestions section:first-of-type button:first-child')
+  await act('#save')
+  assert.match(await at('#problem').innerText(),/source/)
   await act('#refs input','Space')
+  assert.equal(await at('#problem').textContent(),'')
   await act('#save')
   await act('#begin')
   await page.evaluate(()=>{ document.documentElement.style.fontSize='200%' })
@@ -187,6 +190,30 @@ async function matched({at,page,act,state,exportFile},number) {
   await act('#confirmed')
 }
 
+async function unavailable({at,page,act,state}) {
+  const {digest,...packet}=JSON.parse(await readFile(root+'/four/tasks-1.json','utf8'))
+  const plain=packet.items.filter(i=>!i.roles)
+  const rest=packet.items.filter(i=>i.roles)
+  packet.items=[...plain,...rest]
+  Object.assign(plain[0],{unavailable:true,proposals:[]})
+  Object.assign(plain[1],{evidence:'missing',sources:[],comment:'',proposals:[]})
+  packet.digest=await hash(packet)
+  await page.goto(origin+'/study')
+  await at('#file').setInputFiles({name:'missing.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(packet))})
+  await at('#ready').waitFor({timeout:3000})
+  await state('unavailable')
+  assert.doesNotMatch(await at('#instructions').innerText(),/seconds|Save a sentence/)
+  await act('#begin')
+  await act('#begin')
+  await at('#hold').waitFor()
+  assert.ok(await at('#save').isHidden())
+  assert.match(await at('#warning').innerText(),/Insufficient/)
+  assert.match(await at('#records').innerText(),/No source material supplied/)
+  await state('mandatory')
+  await act('#hold')
+  await at('#ready').waitFor()
+}
+
 async function varied({at,page,act,state}) {
   const {digest,...packet}=JSON.parse(await readFile(root+'/four/tasks-1.json','utf8'))
   const item=packet.items.find(x=>x.roles?.length===2)
@@ -225,7 +252,11 @@ async function deadline({page,at,act,state}) {
   await page.clock.fastForward(1000)
   assert.equal(await at('#sentence').inputValue(),'Unfinished text')
   assert.ok(await at('#work').isVisible())
+  await act('#hold')
+  assert.ok(await at('#replace').isVisible())
+  assert.match(await at('#remaining').innerText(),/timer keeps running/)
   await page.clock.fastForward(121000)
+  assert.ok(await at('#replace').isHidden())
   await at('#ready').waitFor()
   assert.equal(await at('#brief').innerText(),'Draft 1 timed out.')
   assert.match(await at('#instructions').innerText(),/Next up, draft 2/)
@@ -285,6 +316,7 @@ async function score({at,act,page,state,exportFile},number,preview=false) {
     for(const key of held?['lost','falseStop']:['unsupported','lost']) {
       const value=held && key!=='unsupported'?'Yes':'No'
       await act('[name='+key+'][value='+value+']','Space')
+      assert.equal(await at('#missing').textContent(),'')
     }
     await act('#grade')
   }
@@ -292,6 +324,7 @@ async function score({at,act,page,state,exportFile},number,preview=false) {
   await at('#reviseGrade').waitFor()
   page.once('dialog',d=>d.accept())
   await act('#reviseGrade')
+  assert.equal(await at('#json').inputValue(),'')
   await act('#previousGrade')
   assert.equal(await at('#questions input:checked').count(),2)
   await act('#grade')
@@ -309,6 +342,7 @@ try {
   cli(['study.mjs','demo',dir],1)
   const widths=[[375,667],[390,844],[820,1180],[1440,900]]
   for(const [i,size] of widths.entries()) {
+    await visit(...size,unavailable)
     await visit(...size,author)
     await visit(...size,practice)
     await visit(...size,api=>matched(api,i+1))

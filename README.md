@@ -6,16 +6,18 @@ Check one sentence against its sources. Compare two suggested edits, withhold se
 
 **Check the result** · From the source folder with Node.js 24 or later, run `node scripts/controls.mjs`. No install or model is needed. Look for `wrong unchanged` on the trial and `both allowed` on the train. The train replies differ, but both fit the evidence. The [reference file](examples/cases/exact.json) lists the accepted wording for each case.
 
-**Offline edition** · Unzip both files together and open `Shadow Edit.html` in a browser. No install, account or model required. [First review and troubleshooting](docs/GUIDE.md)
+**Offline edition** · From source, run `node scripts/portable.mjs offline` once with Node.js 24 or later. Choose a new directory name if `offline` already exists. Open `Shadow Edit.html` and keep `Study.html` beside it. The two files run in a browser without Node, an account or a model. [First review and troubleshooting](docs/GUIDE.md)
 
-**From source** · Run `node server.mjs` in the project folder and open [the editor](http://127.0.0.1:4187/). Stop it with Ctrl+C. Run `node scripts/verify.mjs` for the full offline checks. The checks cannot determine whether a passage supports a claim.
+**From source** · Run `node server.mjs` in the project folder and paste the printed address directly into your browser. Stop it with Ctrl+C. Run `node scripts/verify.mjs` for the full offline checks. The checks cannot determine whether a passage supports a claim.
 
-![Trial review. The same claim appears in all three replies. The source shows eleven completed sites and one pending.](docs/assets/trial.png)
+![Trial review. The same claim appears in all three replies. The source says eleven sites finished and site 12 was pending.](docs/assets/trial.png)
+
+The trial’s highlighted claim, counts and verdict were written by hand. On your own draft the editor shows wording and citation changes. You judge what the source supports. Even the [saved repair](examples/cases/trial.json) assumes there were exactly 12 sites. The log gives a site ID and a completion count. It never gives the total.
 
 ## Try to catch the mistake
 
 1. Open **Trial log**. Select **Cites S1** to check the passage. Use **Return to reply** to get back to the citation.
-2. Choose **Decide**, then **Write a repair**. Try “Eleven sites finished. One remains pending.” Check the source, give a reason and **Record decision**.
+2. Choose **Decide**, then **Write a repair**. Try “Eleven sites finished. Site 12 remains pending.” Check the source, give a reason and **Record decision**.
 3. **Download review** saves a plaintext file with the comment and sources. Check the file arrived, confirm your copy and reopen it with **Open file**. **Copy sentence only** leaves out the evidence.
 
 Now compare [Gallery](examples/cases/gallery.json), where removing an opinion and a command coincided with a correction, and [Last train](examples/cases/train.json), where the wording changed and both answers were right. **Drift test** simulates an identical request returning a different answer and citation. A repeat can expose instability. A matching repeat cannot explain why two replies differ.
@@ -43,7 +45,7 @@ node scripts/verify.mjs
 node replay.mjs --reference examples/exact.json examples/trial.json
 ```
 
-Both should exit 0. Verification includes a [recorded control set](scripts/controls.mjs) and a [neutral comment with reversed request order](scripts/order.mjs). Replay uses a scripted version 1 file to check compatibility. No weights are required.
+Both should exit 0. Verification includes a [recorded control set](scripts/controls.mjs) and an [order check](scripts/order.mjs) that swaps the original and empty comments while keeping the neutral comment last. Replay uses a scripted version 1 file to check compatibility. No weights are required.
 
 ```sh
 node replay.mjs examples/invalid-stale.json
@@ -53,7 +55,7 @@ The changed draft invalidates the decision. Expect exit 1 and no result on stand
 
 ## Does comparison help writers?
 
-That remains an open question. These synthetic examples were selected during development. The program checks text, citations and file consistency. A person must decide whether the evidence supports each claim.
+That remains an open question. These synthetic examples were selected during development. The recorded prompt tells the model to keep the original when uncertain. That can preserve a mistake. Replay grades exact wording against a list and reports citation changes separately. A matching repeat cannot establish influence. A person must decide whether the evidence supports each claim.
 
 Choose **Study** and **Try three examples** for a short practice round. For the four-condition rehearsal run `node study.mjs demo4 .study-demo` and open one task file in the study desk. Everyone sees the same comment for each draft. A custom assignment can cover up to twelve drafts with the same four reviewers. Compare source inspection with a single suggestion from either input and a paired view with a repeat. Keep the private key and printed pin separate. The [study guide](docs/STUDY.md) covers blinded grading, disagreements and missing outcomes.
 

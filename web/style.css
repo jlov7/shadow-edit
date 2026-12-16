@@ -65,13 +65,13 @@ dialog .paper p { margin-bottom:0 }
 @media(max-width:22.5em) {
   .top:has(.tools) { flex-wrap:wrap }
 }
-.scale.trial { display:grid; grid-template-columns:repeat(12,1fr); gap:2px }
+.scale.trial { text-align:left; font-size:1.375rem; gap:12px }
+.scale.trial strong { text-align:right }
 @container (width < 16.25rem) {
-  .scale.trial { grid-template-columns:repeat(6,1fr) }
   .scale.gallery { flex-wrap:wrap }
 }
 @container (width < 10rem) {
-  .scale.trial { grid-template-columns:repeat(4,1fr) }
+  .scale.trial { flex-wrap:wrap; font-size:1rem }
   .scale.train { flex-wrap:wrap }
 }
 @media(forced-colors:active) { button,input,textarea,select { border:1px solid ButtonText } }
@@ -96,7 +96,7 @@ dialog .paper p { margin-bottom:0 }
 .branch#repeat::before { content:"3"; background:var(--paper); color:var(--green); border:2px solid; line-height:20px; box-sizing:border-box }
 .branch .line span { color:var(--dim) }
 .branch p { margin-bottom:0 }
-del { color:var(--rust); background:#ffeae3; text-decoration-thickness:2px }
+del { -webkit-user-select:none; user-select:none; color:var(--rust); background:#ffeae3; text-decoration-thickness:2px }
 ins { color:var(--green); background:#d7f3e6; text-decoration-thickness:2px; text-underline-offset:4px }
 del+ins { margin-left:.16em }
 .paper { padding:24px; background:#eaf2ed; border-top:2px solid var(--green); color:#163c34 }
@@ -199,7 +199,6 @@ button.cite { color:var(--green); font-size:.875rem; padding:0 6px; margin-left:
   #cases button { font-size:.875rem; min-height:46px; padding-inline:3px }
   .reading { display:flex; flex-direction:column; align-items:stretch }
   .reading>.proof { display:contents }
-  .reading .proof>.line,.reading #original { order:-1 }
   .reading .proof>.line { border-top:2px solid; padding-top:8px }
   #illustration { margin-top:10px }
   #log h2 { font-size:1rem }

@@ -74,6 +74,8 @@ test('reject malformed source-only timing metadata',async()=>{
 test('literal numeric changes include signs and leading decimals',async()=>{
   const label=compare(await pair(inputs,'supplied',[cite('Site-12'),cite('Site 12')]))
   assert.equal(label.numbersChanged,false)
+  for(const [left,right] of [['1e-3','1e3'],['1/2','1-2'],['±5','5']])
+    assert.ok(compare(await pair(inputs,'supplied',[cite(left),cite(right)])).numbersChanged)
   for(const num of ['-5','−5','.5','+5',',5','–5','5%','5 %']) {
     const result=compare(await pair(inputs,'supplied',[num,'5'].map(text=>({text,refs:[]}))))
     assert.equal(result.numbersChanged,true)

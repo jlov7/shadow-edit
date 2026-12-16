@@ -34,6 +34,17 @@ function bind(id,action) {
 let caseName, returnTo, openHint, record, current, importId=0, revision=0, running=false, redline=false
 const run=new Run()
 const drafts=new Map()
+// Keep reading and keyboard order aligned when the source moves between
+// the original and the replies on narrow screens.
+const narrow=matchMedia('(max-width:46.25em)')
+function placeSource() {
+  const log=el('log'), focused=document.activeElement
+  if(narrow.matches) el('branches').before(log)
+  else document.querySelector('.proof').after(log)
+  if(log.contains(focused)) focused.focus({preventScroll:true})
+}
+narrow.addEventListener('change',placeSource)
+placeSource()
 const unsavedCases=new Set()
 function markDecisionChanged() {
   if(caseName) unsavedCases.add(caseName)
@@ -181,7 +192,7 @@ function markSelection(update=true) {
     const offsets=[...new Intl.Segmenter('en',{granularity:'grapheme'}).segment(comment)].map(g=>g.index).concat(comment.length)
     const boundaries=new Map(offsets.map((offset,i)=>[offset,i]))
     select.replaceChildren()
-    if(text) {
+    if(text.trim()) {
       let i=comment.indexOf(text)
       while(i!==-1) {
         if(boundaries.has(i) && boundaries.has(i+text.length)) {
@@ -195,6 +206,10 @@ function markSelection(update=true) {
     show('occurrenceLabel',select.options.length>1)
   }
   put('full',comment || 'No comment')
+  if(text && !text.trim()) {
+    put('stays','Select words, not just spaces.')
+    return null
+  }
   if(!text || !select.options.length) {
     put('stays',text?'No exact match. Check spelling and spacing.':(comment || 'No comment. Identical inputs.'))
     return null
@@ -224,7 +239,7 @@ function start(previous) {
   el('preview').classList.toggle('primary',!!previous?.branches.length)
   if(previous) {
     const {inputs,branches}=previous
-    if(modeOf(previous)==='local') keepPrevious(branches.map(b=>b.output))
+    if(modeOf(previous)==='local' || branches.length===3) keepPrevious(branches.map(b=>b.output))
     el('title').value=previous.title
     el('draft').value=inputs.original
     el('comment').value=inputs.comment
@@ -243,7 +258,8 @@ function start(previous) {
         for(const box of el(id).querySelectorAll('input')) box.checked=branches[i].output.refs.includes(box.value)
       }
     }
-    tell(portable && modeOf(previous)==='local' ? 'These recorded edits are now editable copies. Comparing them will label both as supplied.' : 'Check the inputs again. Changing the draft, sources or comment clears both suggestions. Any recorded decision was cleared.')
+    tell(branches.length===3 && el('mode').value==='supplied' ? 'All three replies are in the recovery copy. Comparing the editable pair omits the repeat and labels both replies as supplied.' :
+      portable && modeOf(previous)==='local' ? 'These recorded edits are now editable copies. Comparing them will label both as supplied.' : 'Check the inputs again. Changing the draft, sources or comment clears both suggestions. Any recorded decision was cleared.')
   } else {
     source()
     markSelection()
@@ -260,7 +276,8 @@ bind('editInputs',()=>{
   show('returnReview',true)
 })
 bind('returnReview',()=>{
-  if(!confirm('Leave these inputs and return to the previous review?')) return
+  const pending=running || run.results.some(Boolean) || !el('prior').hidden || value('a') || value('b')
+  if(!confirm(pending?'Stop any requests and discard these inputs, retained replies, edits and recovery copies? Cancel to keep working or retry.':'Leave these inputs and return to the previous review?')) return
   const snapshot=previousReview
   render(snapshot.review,snapshot.reopenedFile,false,snapshot.name)
   restoreFields(snapshot)
@@ -327,7 +344,7 @@ function inputsView(id,prompts) {
     exact.append(node('summary','Inspect exact inputs'),node('p',task),...prompts.map(p=>node('pre',p)))
     const quoted=text=>{ const p=node('p',text); p.className='verbatim'; return p }
     el(id).replaceChildren(node('h3','Same draft and sources'),quoted(first.original),
-      node('p','Evidence: '+first.evidence+' · '+first.sources.length+' sources'),
+      node('p','Evidence: '+first.evidence+' · '+first.sources.length+(first.sources.length===1?' source':' sources')),
       ...first.sources.map(s=>quoted(s.id+' '+s.locator+(s.date?' ('+s.date+')':'')+'\n'+s.excerpt)),
       node('h3','First comment'),quoted(first.comment || 'No comment'),
       node('h3','Second comment'),quoted(second.comment.trim()?second.comment:second.comment?'Whitespace only':'No comment'),exact)
@@ -405,6 +422,7 @@ bind('execute',async()=>{
   check(el('confirm').checked,'Confirm that both inputs keep the facts before comparing.')
   const token=revision, inputs=current, mode=value('mode')
   check(JSON.stringify(read())===JSON.stringify(inputs),'Preview the changed inputs again.')
+  check(mode!=='local' || inputs.evidence==='available','Local generation requires available evidence. Review the source only and hold the claim, or compare supplied edits.')
   busy(true)
   try {
     let outputs,timings
@@ -547,14 +565,20 @@ function illustrate(name) {
   const row=node('div')
   row.className='scale '+name
   row.setAttribute('aria-hidden','true')
-  const labels=name==='trial'?Array.from({length:12},(_,i)=>i+1):
+  const labels=name==='trial'?['11','Site 12']:
     name==='gallery'?['Mon','Tue','Wed','Thu','Fri','Sat','Sun']:['20:45','21:30']
   const exception=name==='gallery'?0:labels.length-1
   labels.forEach((label,i)=>row.append(node(i===exception?'strong':'span',label)))
   const key=node('div')
   key.className='line'
-  const [ordinary,special]={trial:['11 complete','1 pending'],gallery:['6 open days','Monday closed'],
+  const [ordinary,special]={trial:['Sites completed','Pending'],gallery:['6 open days','Monday closed'],
     train:['Last departure','Cancelled']}[name]
+  if(name==='trial') {
+    key.setAttribute('aria-hidden','true')
+    const summary=node('span','11 sites completed. Site 12 pending.')
+    summary.className='sr'
+    target.append(summary)
+  }
   key.append(node('span',ordinary),node('strong',special))
   target.append(row,key)
 }
@@ -573,11 +597,11 @@ function render(review,reopened=false,initial=false,name=null) {
   const {inputs,branches,title,decision}=record
   const {sources,selection,evidence,original,comment}=inputs
   const result=compare(record)
-  redline=result.edits.some(({parts})=>parts.some(p=>p.kind==='remove') && !parts.some(p=>p.kind==='insert'))
+  redline=true
   const sample=cases[name]
   const mode=modeOf(record), direct=mode==='source'
   for(const id of ['toggle','branches','diagnosis','contrast','compareReplies']) show(id,!direct)
-  const origin=sample?(mode==='local'?'Recorded Qwen 3.5 4B / Synthetic case':'Simulated control / Synthetic case'):
+  const origin=sample?(mode==='local'?'Recorded Qwen 3.5 4B / Hand-annotated':'Simulated control / Hand-annotated'):
     (reopened?'Reopened / ':'')+(reopened && mode==='local'?'Reported local model, unverified':modes[mode])+' / '+title
   put('origin',origin)
   const headline=evidence!=='available'?'Hold this claim. Check the evidence.':

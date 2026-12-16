@@ -15,6 +15,7 @@ test('release checks local links, private paths and screenshot metadata',()=>{
   inspect(expected,path=>readFileSync(path))
   for(const [payload,reason] of [
     ['[ref](docs/missing.md)',/Broken/],
+    ['[editor](http://127.0.0.1:4187/)',/loopback/],
     [['https://drive','google','com/file/d/example'].join('.'),/private paths/],
     [['https://docs','google','com/document/d/example'].join('.'),/private paths/],
     [['file:', '', '', 'workspace', 'notes'].join('/'),/private paths/],

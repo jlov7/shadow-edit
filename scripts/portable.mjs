@@ -10,7 +10,7 @@ const pin=text=>"'sha256-"+createHash('sha256').update(text).digest('base64')+"'
 // in its own scope so its local names cannot shadow declarations in core.
 function source(name) {
   const js=read('web/'+name+'.mjs')
-    .replace(/^import \{[^\n]*\} from '\.\/(core|study-core|assets)\.mjs'$/gm,'')
+    .replace(/^import \{ *\w+(?: *, *\w+)* *\} from '\.\/(core|study-core|assets)\.mjs'$/gm,'')
     .replace(/^export (?=(?:async )?(?:const|function|class) )/gm,'')
   check(!/^(?:export|import)\b|<\/script/i.test(js) && !/^(?:export|import)\b/m.test(js))
   return js

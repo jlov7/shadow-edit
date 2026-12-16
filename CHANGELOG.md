@@ -2,9 +2,17 @@
 
 These are development versions. Review file versions are documented separately in the [format guide](docs/FORMAT.md).
 
+## Unreleased
+
+- Show removed words in all replies by default. Warn before discarding partial replies and label hand-written example annotations.
+- Correct both development rubrics to treat the trial size as unknown. This changes their design pins. Existing recorded inputs, decisions and replay references are unchanged.
+- Separate exact wording grades from controlled outcomes. Keep the recorded prompts and review digests unchanged.
+- Keep confirmation on the study clock, cap visible time and report order imbalance, exclusions and missing-data bounds for each comparison.
+- Block live editor requests when evidence is missing or conflicting. Validate model responses and portable scripts more strictly. Some older files containing invisible controls will now be rejected.
+
 ## 0.6.0
 
-- Show pure deletions and preserve reopened-file provenance, previous decisions and partial model replies when moving between views.
+- Show pure deletions and preserve reopened-file provenance, previous decisions and partial model replies during cancellation and retry.
 - Mask single-suggestion roles in new version 3 assignments. Compare up to three blocks of four drafts. Prospective reports require resolution of grading disputes.
 - Expose balance, exclusions and timing for each comparison. Inspect agreement by question and identify drafts with changed repeats.
 - Put the original beside the source in the phone reading order and add a direct jump to the replies.

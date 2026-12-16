@@ -38,6 +38,8 @@ function direct(url,{method,headers,signal,body}) {
   })
 }
 
+class ModelFailure extends Error {}
+
 export async function generate(prompt,ids,signal,transport=direct) {
   async function call(path,body) {
     const reply=await transport(loopback+path,{
@@ -49,16 +51,19 @@ export async function generate(prompt,ids,signal,transport=direct) {
   async function pinned() {
     const tags=await call('/api/tags')
     const matches=tags.models.filter(m=>m.name===model)
-    check(matches.length===1 && matches[0].digest===revision)
+    if(matches.length!==1 || matches[0].digest!==revision) throw new ModelFailure('digest-mismatch')
   }
   await pinned()
   const answer=await call('/api/chat',{
     model,format,options:settings,stream:false,think:false,keep_alive:0,
     messages:[{role:'system',content:task},{role:'user',content:prompt}]
   })
-  check(answer.model===model && answer.done===true && answer.done_reason==='stop' && answer.message.role==='assistant')
+  if(answer?.done_reason==='length') throw new ModelFailure('truncated')
+  if(answer?.model!==model || answer.done!==true || answer.done_reason!=='stop' ||
+    answer.message?.role!=='assistant' || ![undefined,''].includes(answer.message.thinking)) throw new ModelFailure('invalid-output')
   await pinned()
-  return proposal(parse(answer.message.content),ids)
+  try { return proposal(parse(answer.message.content),ids) }
+  catch { throw new ModelFailure('invalid-output') }
 }
 
 export function createServer(adapter=generate,timeout=90000) {
@@ -100,6 +105,7 @@ export function createServer(adapter=generate,timeout=90000) {
       shape(data,['inputs','index'])
       check(data.index===0 || data.index===1)
       const prepared=await prepare(data.inputs)
+      check(data.inputs.evidence==='available')
       prompt=prepared.prompts[data.index]
       ids=prepared.ids
     } catch { return fail(400,'input') }
@@ -112,9 +118,9 @@ export function createServer(adapter=generate,timeout=90000) {
       const result=await adapter(prompt,ids,controller.signal)
       controller.signal.throwIfAborted()
       reply(200,proposal(result,ids))
-    } catch {
+    } catch(error) {
       if(controller.signal.aborted) fail(504,'timeout')
-      else fail(503,'unavailable or invalid output')
+      else fail(503,error instanceof ModelFailure?error.message:'unavailable')
     } finally { clearTimeout(timer); active-- }
   })
   return server
