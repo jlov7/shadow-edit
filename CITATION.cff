@@ -5,6 +5,6 @@ type: software
 authors:
   - family-names: Lovell
     given-names: Jason
-version: "0.6.0"
+version: "0.7.0"
 license: MIT
 abstract: An offline sentence review tool for comparing proposed edits with source passages and testing how suggestions vary across repeated inputs.
