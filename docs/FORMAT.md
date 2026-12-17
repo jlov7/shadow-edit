@@ -4,9 +4,9 @@
 
 ## Encoding and limits
 
-Each file is one UTF-8 JSON value, at most 131,072 bytes and 16 nesting levels. No BOM, duplicate keys, undeclared fields, unpaired surrogates, CR, bidirectional override or isolate controls. Text fields also reject C1 controls, soft hyphens, zero-width spaces and embedded U+FEFF. Other Unicode characters can still look alike. Use LF for line breaks. Tab is allowed. Browser text areas use LF. There is no trimming or Unicode normalisation. Required text must contain a non-whitespace character. String limits count UTF-16 code units. Each canonical prompt must fit 12,000 UTF-8 bytes across all review modes, including source-only, to keep inputs interchangeable.
+Each file is one UTF-8 JSON value, at most 131,072 bytes and 16 nesting levels. No BOM, duplicate keys, undeclared fields, unpaired surrogates, CR, bidirectional override or isolate controls. Text fields also reject C1 controls, soft hyphens, zero-width spaces and embedded U+FEFF. Other Unicode characters can still look alike. Use LF for line breaks. Tab is allowed. Browser text areas use LF. There is no trimming or Unicode normalisation. Required text must contain a character other than whitespace or a default-ignorable code point such as a joiner or direction mark. String limits count UTF-16 code units. Each canonical prompt must fit 12,000 UTF-8 bytes across all review modes, including source-only, to keep inputs interchangeable.
 
-Hashes are lowercase SHA-256 over UTF-8 canonical JSON. Recursively sort object keys in JavaScript string order, preserve array order, use JavaScript JSON string and number encoding, and omit formatting whitespace. Digests detect changes relative to a trusted copy. Anyone able to rewrite the file can recompute a digest.
+Hashes are lowercase SHA-256 over UTF-8 canonical JSON. Recursively sort object keys in JavaScript string order, preserve array order, use JavaScript JSON string and number encoding, and omit formatting whitespace. Number spelling is not checked: `1.0` or `-0` loads as `1` or `0`, so two files with different bytes can share a digest. Digests detect changes relative to a trusted copy. Anyone able to rewrite the file can recompute a digest.
 
 ## Record
 
@@ -22,7 +22,7 @@ Hashes are lowercase SHA-256 over UTF-8 canonical JSON. Recursively sort object 
 
 Each source has a distinct ID matching `S[1-9][0-9]{0,2}`, single-line locator up to 160 units, excerpt up to 1,024 and date as an empty string or real YYYY-MM-DD. Up to six records. Only `missing` permits zero. Evidence status is the reviewer's assessment. Only `available` permits approval. Both `missing` and `conflict` require `hold`. The app does not independently interpret factual claims or discover contradictions.
 
-Selection is null for a same-input repeat. Otherwise its start and end are zero-based UTF-16 offsets into the full comment, end exclusive. Both must be grapheme boundaries. Text must equal that nonempty slice. Confirmation must be true. Only that slice is omitted. The reviewer must retain factual information and can promote a correction to an ordered source before confirming. Check the displayed prompts. Removing words can also affect the meaning of surrounding text.
+Selection is null for a same-input repeat. Otherwise its start and end are zero-based UTF-16 offsets into the full comment, end exclusive. Both must be grapheme boundaries. Boundaries follow the Unicode data of the browser or Node version in use, so an older runtime can reject a selection that a newer one accepts. Text must equal that slice and follows the rule for required text. Confirmation must be true. Only that slice is omitted. The reviewer must retain factual information and can promote a correction to an ordered source before confirming. Check the displayed prompts. Removing words can also affect the meaning of surrounding text.
 
 ## Branches and decisions
 

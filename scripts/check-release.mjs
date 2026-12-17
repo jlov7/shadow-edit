@@ -7,7 +7,7 @@ import {pathToFileURL} from 'node:url'
 
 // A release is a closed set. Reject unknown paths before reading any contents.
 const files={
-  '':'.gitattributes .gitignore CHANGELOG.md CITATION.cff CONTRIBUTING.md LICENSE README.md SECURITY.md SUPPORT.md replay.mjs server.mjs study.mjs',
+  '':'.gitattributes .gitignore AGENTS.md CHANGELOG.md CITATION.cff CONTRIBUTING.md LICENSE README.md SECURITY.md SUPPORT.md replay.mjs server.mjs study.mjs',
   '.github/workflows':'verify.yml',
   docs:'AI-ASSISTANCE.md FORMAT.md GUIDE.md REPRODUCE.md RESEARCH.md STUDY.md',
   'docs/assets':'trial.png',

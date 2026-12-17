@@ -25,6 +25,14 @@ test('single line labels reject Unicode line separators',async()=>{
     await assert.rejects(pair(changed,'example',[good,bad]))
   }
 })
+test('required text needs a visible character',async()=>{
+  for(const blank of ['\u200e','\u200f\u2060','\u200c \u200d','\u3164','\u{e0020}']) {
+    await assert.rejects(pair(example,'example',[{...good,text:blank},bad]),/proposed sentence/)
+    await assert.rejects(pair(example,'example',[good,bad],blank),/review title/)
+    const r=await pair(example,'example',[bad,good])
+    await assert.rejects(decide(r,{...decision,reason:blank}),/your reason/)
+  }
+})
 test('bind third proposal to exactly the first prompt and check every digest',async()=>{
   const r=await triple()
   assert.equal(r.version,2)

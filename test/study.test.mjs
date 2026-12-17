@@ -208,6 +208,8 @@ test('bounds include every assignment when the paired arm looks better on comple
   assert.equal(missing.completeDrafts,0)
   assert.equal(missing.availablePairs.single.reviewerBalanced,false)
   assert.ok(missing.limits.some(l=>l.includes('different drafts')))
+  assert.ok(missing.limits.some(l=>l.startsWith('No draft has every condition graded')))
+  assert.ok(!complete.limits.some(l=>l.startsWith('No draft has every condition graded')))
   const bad=structuredClone(index)
   bad.attempts.pop()
   await assert.rejects(report(bad,first,other))
@@ -229,11 +231,14 @@ test('the study desk example cannot become a prospective draft',async()=>{
   for(const c of plan.cases) c.inputs.original='Fresh synthetic draft '+c.draft
   await freeze(plan)
   for(const original of ['The west branch closes at six','The library is not open.', 'the pool opens at DAWN.','The pool opens at dawn.','All six archives opened.','Six archives opened.',
-    'The class starts at noon.','Noon.','  Not all sites responded.  ','No\u200don.','No\u{e0061}on.',
+    'The class starts at noon.','Noon.','  Not all sites responded.  ','No\u200don.','No\u{e0061}on.','No\u2060on.','No\u200eon.','The pool opens at\u200f dawn.','No\u{e0100}on.',
     'The treatment may help. It did not reduce delays.']) {
     plan.cases[0].inputs.original=original
     await assert.rejects(freeze(plan),/exposed/)
   }
+  plan.cases[0].inputs.original='Fresh caf\u00e9.'
+  plan.cases[1].inputs.original='Fresh cafe\u200d\u0301.'
+  await assert.rejects(freeze(plan),/more than once/)
 })
 test('mandatory holds never count as ties or evidence about suggestion quality',async()=>{
   const plan=structuredClone(design)

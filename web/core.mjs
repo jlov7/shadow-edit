@@ -45,7 +45,7 @@ export function shape(value, keys) {
     'Fields are missing or unexpected. Check the file format.')
 }
 export function field(value,max,name,optional=false) {
-  check(typeof value==='string' && value.length<=max && (optional || value.trim()) &&
+  check(typeof value==='string' && value.length<=max && (optional || /[^\s\p{Default_Ignorable_Code_Point}]/u.test(value)) &&
     value.isWellFormed() && !/[\u0000-\u0008\u000b-\u001f\u007f-\u009f\u00ad\u200b\ufeff\u202a-\u202e\u2066-\u2069]/u.test(value),
     'Check '+name+' (up to '+max+' characters, plain text with LF line breaks).')
 }

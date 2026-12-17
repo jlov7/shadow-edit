@@ -10,7 +10,7 @@ Work locally with a synthetic sentence that is safe to share. Do not include pri
 
 The browser and CLI share [web/core.mjs](web/core.mjs). Put validation and comparison rules there so the two paths cannot drift. Keep live inference behind the fixed adapter in [server.mjs](server.mjs).
 
-The [local CI definition](.github/workflows/verify.yml) has read-only repository access and runs the dependency-free gate. Browser and live model checks are separate. The workflow checks the event revision and reports a single **Shadow Edit verification** result for both Node versions. Inspect changes to verification scripts and workflows independently.
+The [local CI definition](.github/workflows/verify.yml) has read-only repository access and runs the dependency-free gate. A separate job runs the Chromium browser journeys with a pinned Playwright installed outside the checkout. Live model checks stay manual. The workflow checks the event revision and reports a single **Shadow Edit verification** result for both Node versions and the browser job. Inspect changes to verification scripts and workflows independently.
 
 ## Review checklist
 

@@ -2,6 +2,15 @@
 
 Review file versions are documented separately in the [format guide](docs/FORMAT.md).
 
+## Unreleased
+
+- Reject required text made only of default-ignorable characters such as direction marks and joiners. Some older files with such fields will now be rejected.
+- Ignore all default-ignorable characters when screening prospective drafts against the bundled examples and each other.
+- Run the Chromium browser journeys in CI with pinned Playwright 1.66.0.
+- Add AGENTS.md with the verify and release-check commands.
+- Name the cause in the report limits when no draft has every condition graded, for example after one reader submits nothing.
+- Document the version 1 carryover imbalance, runtime-dependent grapheme boundaries and that number spelling is outside the digest.
+
 ## 0.7.0
 
 - Show removed words in all replies by default. Warn before discarding partial replies and label hand-written example annotations.
