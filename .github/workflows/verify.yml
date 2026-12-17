@@ -33,14 +33,43 @@ jobs:
           cd "$dest"
           node scripts/check-release.mjs
           node scripts/verify.mjs
+  browser:
+    name: Shadow Edit browser journeys
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Confirm the event revision
+        run: |
+          actual="$(git rev-parse HEAD)"
+          echo "Testing $actual"
+          test "$actual" = "$GITHUB_SHA"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24.21.0'
+          package-manager-cache: false
+      - name: Install pinned Playwright outside the checkout
+        shell: bash
+        run: |
+          tools="$RUNNER_TEMP/playwright"
+          mkdir -p "$tools"
+          npm install --prefix "$tools" --no-save --ignore-scripts --no-audit --no-fund playwright@1.66.0
+          "$tools/node_modules/.bin/playwright" install --with-deps --only-shell chromium
+          echo "PLAYWRIGHT_MODULE=$tools/node_modules/playwright" >> "$GITHUB_ENV"
+      - run: node scripts/journey.mjs
+      - run: node scripts/study-journey.mjs
+      - run: node scripts/portable-journey.mjs
   result:
     name: Shadow Edit verification
-    needs: verify
+    needs: [verify, browser]
     if: ${{ always() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 2
     steps:
-      - name: Require both Node versions
+      - name: Require both Node versions and the browser journeys
         env:
           RESULT: ${{ needs.verify.result }}
-        run: test "$RESULT" = success
+          BROWSER_RESULT: ${{ needs.browser.result }}
+        run: test "$RESULT" = success && test "$BROWSER_RESULT" = success
